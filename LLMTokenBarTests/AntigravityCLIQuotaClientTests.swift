@@ -190,10 +190,11 @@ final class AntigravityCLIQuotaClientLiveTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(summary.fetchedAt, startedAt)
         for bucket in buckets {
             XCTAssertTrue((0...100).contains(bucket.usedPercent), "usedPercent out of range")
-            let resetsAt = try XCTUnwrap(bucket.resetsAt)
-            // 초기화 시각은 지금 근처부터 몇 주 안쪽이어야 한다.
-            XCTAssertGreaterThan(resetsAt, startedAt.addingTimeInterval(-3600))
-            XCTAssertLessThan(resetsAt, startedAt.addingTimeInterval(60 * 24 * 3600))
+            if let resetsAt = bucket.resetsAt {
+                // 초기화 시각은 지금 근처부터 몇 주 안쪽이어야 한다.
+                XCTAssertGreaterThan(resetsAt, startedAt.addingTimeInterval(-3600))
+                XCTAssertLessThan(resetsAt, startedAt.addingTimeInterval(60 * 24 * 3600))
+            }
         }
         print("live agy usage: \(summary.groups.count) groups, \(buckets.count) buckets")
     }

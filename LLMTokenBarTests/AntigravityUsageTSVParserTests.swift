@@ -64,7 +64,26 @@ final class AntigravityUsageTSVParserTests: XCTestCase {
 
     func testRejectsInvalidDate() {
         assertBadResponse("G\tWeekly Limit Remaining\t50%\tnot-a-date")
-        assertBadResponse("G\tWeekly Limit Remaining\t50%\t")
+        assertBadResponse("G\tWeekly Limit Remaining\t50%\t   ")
+    }
+
+    func testAllowsEmptyResetTime() throws {
+        let output = [
+            "Gemini Models\tWeekly Limit Remaining\t99%\t2026-12-28T01:33:48Z",
+            "Claude and GPT models\tWeekly Limit Remaining\t100%\t",
+            "Claude and GPT models\tFive Hour Limit Remaining\t100%\t",
+        ].joined(separator: "\n") + "\n"
+
+        let result = try AntigravityUsageTSVParser.parse(output, fetchedAt: fetchedAt)
+
+        XCTAssertEqual(result.summary.groups.count, 2)
+        let gemini = try XCTUnwrap(result.summary.geminiGroup)
+        XCTAssertNotNil(gemini.bucket(for: .weekly)?.resetsAt)
+        let other = try XCTUnwrap(result.summary.otherGroups.first)
+        XCTAssertEqual(other.bucket(for: .weekly)?.usedPercent, 0)
+        XCTAssertNil(other.bucket(for: .weekly)?.resetsAt)
+        XCTAssertEqual(other.bucket(for: .fiveHour)?.usedPercent, 0)
+        XCTAssertNil(other.bucket(for: .fiveHour)?.resetsAt)
     }
 
     func testKeepsUnknownWindowLabel() throws {
