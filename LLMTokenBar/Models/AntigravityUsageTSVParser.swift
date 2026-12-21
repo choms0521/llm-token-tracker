@@ -27,7 +27,14 @@ enum AntigravityUsageTSVParser {
             let label = columns[1]
             guard isValidName(group), isValidName(label) else { throw invalid("row \(row): invalid name") }
             guard let remaining = remainingPercent(columns[2]) else { throw invalid("row \(row): invalid percent") }
-            guard let resetsAt = date(columns[3]) else { throw invalid("row \(row): invalid reset time") }
+            let resetsAt: Date?
+            if columns[3].isEmpty {
+                // 아직 소비되지 않은 창은 agy가 초기화 시각 컬럼을 비워 보낸다.
+                resetsAt = nil
+            } else {
+                guard let parsed = date(columns[3]) else { throw invalid("row \(row): invalid reset time") }
+                resetsAt = parsed
+            }
 
             let window = window(for: label)
             var buckets = bucketsByGroup[group] ?? []
